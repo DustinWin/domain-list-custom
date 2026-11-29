@@ -3,7 +3,7 @@ module domain-list-custom
 go 1.27.4
 
 require (
-	github.com/v2fly/v2ray-core/v5 v5.56.0
+	github.com/v2fly/v2ray-core/v5 v5.57.0
 	google.golang.org/protobuf v1.36.12
 )
 
