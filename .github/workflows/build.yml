@@ -21,34 +21,14 @@ jobs:
       - name: Set variables
         run: |
           echo "update_version=$(date -d '+8 hours' +%Y-%m-%d)" >> "${GITHUB_ENV}"
-          echo "fakeip_filter=https://raw.githubusercontent.com/DustinWin/ShellCrash/dev/public/fake_ip_filter.list" >> "${GITHUB_ENV}"
+          echo "fakeip_filter=https://raw.githubusercontent.com/juewuy/ShellCrash/dev/public/fake_ip_filter.list" >> "${GITHUB_ENV}"
           echo "ads=https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/master/anti-ad-clash.yaml" >> "${GITHUB_ENV}"
-          echo "private=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Lan/Lan.list" >> "${GITHUB_ENV}"
           echo "trackerslist1=https://raw.githubusercontent.com/XIU2/TrackersListCollection/master/all.txt" >> "${GITHUB_ENV}"
           echo "trackerslist2=https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_all.txt" >> "${GITHUB_ENV}"
-          echo "applications1=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Download/Download.list" >> "${GITHUB_ENV}"
-          echo "applications2=https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release/applications.txt" >> "${GITHUB_ENV}"
+          echo "applications=https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release/applications.txt" >> "${GITHUB_ENV}"
           echo "apple_cn=https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/apple.china.conf" >> "${GITHUB_ENV}"
-          echo "google_cn1=https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/google.china.conf" >> "${GITHUB_ENV}"
-          echo "google_cn2=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GoogleFCM/GoogleFCM.list" >> "${GITHUB_ENV}"
-          echo "games_cn1=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Game/GameDownloadCN/GameDownloadCN.list" >> "${GITHUB_ENV}"
-          echo "games_cn2=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/SteamCN/SteamCN.list" >> "${GITHUB_ENV}"
-          echo "games1=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Game/Game.list" >> "${GITHUB_ENV}"
-          echo "games2=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Game/GameDownload/GameDownload.list" >> "${GITHUB_ENV}"
-          echo "netflix=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Netflix/Netflix.list" >> "${GITHUB_ENV}"
-          echo "disney=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Disney/Disney.list" >> "${GITHUB_ENV}"
-          echo "max=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/HBO/HBO.list" >> "${GITHUB_ENV}"
-          echo "primevideo=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/PrimeVideo/PrimeVideo.list" >> "${GITHUB_ENV}"
-          echo "appletv=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleTV/AppleTV.list" >> "${GITHUB_ENV}"
-          echo "youtube=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/YouTube/YouTube.list" >> "${GITHUB_ENV}"
-          echo "tiktok=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/TikTok/TikTok.list" >> "${GITHUB_ENV}"
-          echo "bilibili=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/BiliBili/BiliBili.list" >> "${GITHUB_ENV}"
-          echo "spotify=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Spotify/Spotify.list" >> "${GITHUB_ENV}"
-          echo "media=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GlobalMedia/GlobalMedia.list" >> "${GITHUB_ENV}"
-          echo "ai=https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/AI.list" >> "${GITHUB_ENV}"
-          echo "networktest=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Speedtest/Speedtest.list" >> "${GITHUB_ENV}"
-          echo "cn1=https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/accelerated-domains.china.conf" >> "${GITHUB_ENV}"
-          echo "cn2=https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/China/China.list" >> "${GITHUB_ENV}"
+          echo "google_cn=https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/google.china.conf" >> "${GITHUB_ENV}"
+          echo "cn=https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/accelerated-domains.china.conf" >> "${GITHUB_ENV}"
         shell: bash
 
       - name: Checkout codebase
@@ -65,6 +45,12 @@ jobs:
           repository: v2fly/domain-list-community
           path: community
 
+      - name: Append attribute rules
+        run: |
+          echo 'include:geolocation-cn @!cn' >> ./community/data/geolocation-\!cn
+          echo 'include:geolocation-!cn @cn' >> ./community/data/cn
+          sed -i '/include:category-games-!cn/d' ./community/data/category-entertainment
+
       - name: Checkout `cokebar/gfwlist2dnsmasq`
         uses: actions/checkout@v7
         with:
@@ -75,85 +61,10 @@ jobs:
         run: |
           go run ./ --datapath=./community/data/
 
-      - name: Ready for remove redundant rules (`games-cn`, `games`, `media`, `ai`, `proxy`, `cn`, `cn-lite`)
+      - name: Ready for remove redundant rules (`proxy`, `cn`, `cn-lite`)
         run: |
           mkdir -p ./tmp/ ./domains/
           chmod +x ./tools/*.py ./tools/filter.sh
-
-          # suffix for `games-cn`
-          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' > ./tmp/temp-games-cn-unsort-suffix.txt
-          cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-suffix.txt
-          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-suffix.txt
-          cat ./publish/category-games-cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-suffix.txt
-          curl -fsSL "${games_cn1}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-games-cn-unsort-suffix.txt
-          curl -fsSL "${games_cn2}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-games-cn-unsort-suffix.txt
-          sort --ignore-case -u ./tmp/temp-games-cn-unsort-suffix.txt > ./tmp/temp-games-cn-sort-suffix.txt
-
-          # domain for `games-cn`
-          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "$2\n"' > ./tmp/temp-games-cn-unsort-domain.txt
-          cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-domain.txt
-          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-domain.txt
-          cat ./publish/category-games-cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-domain.txt
-          curl -fsSL "${games_cn1}" | awk '/DOMAIN,/' | sed 's/DOMAIN,//' >> ./tmp/temp-games-cn-unsort-domain.txt
-          curl -fsSL "${games_cn2}" | awk '/DOMAIN,/' | sed 's/DOMAIN,//' >> ./tmp/temp-games-cn-unsort-domain.txt
-          sort --ignore-case -u ./tmp/temp-games-cn-unsort-domain.txt > ./tmp/temp-games-cn-sort-domain.txt
-
-          # keyword for `games-cn`
-          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "$2\n"' > ./tmp/temp-games-cn-unsort-keyword.txt
-          cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-keyword.txt
-          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-keyword.txt
-          cat ./publish/category-games-cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-unsort-keyword.txt
-          curl -fsSL "${games_cn1}" | awk '/DOMAIN-KEYWORD,/' | sed 's/DOMAIN-KEYWORD,//' >> ./tmp/temp-games-cn-unsort-keyword.txt
-          curl -fsSL "${games_cn2}" | awk '/DOMAIN-KEYWORD,/' | sed 's/DOMAIN-KEYWORD,//' >> ./tmp/temp-games-cn-unsort-keyword.txt
-          sort --ignore-case -u ./tmp/temp-games-cn-unsort-keyword.txt > ./tmp/temp-games-cn-sort-keyword.txt
-
-          # suffix for `games`
-          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' > ./tmp/temp-games-unsort-suffix.txt
-          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' >> ./tmp/temp-games-unsort-suffix.txt
-          cat ./publish/category-games-\!cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-unsort-suffix.txt
-          curl -fsSL "${games1}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-games-unsort-suffix.txt
-          curl -fsSL "${games2}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-games-unsort-suffix.txt
-          sort --ignore-case -u ./tmp/temp-games-unsort-suffix.txt > ./tmp/temp-games-sort-suffix.txt
-
-          # domain for `games`
-          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(full):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' > ./tmp/temp-games-unsort-domain.txt
-          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(full):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' >> ./tmp/temp-games-unsort-domain.txt
-          cat ./publish/category-games-\!cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-unsort-domain.txt
-          curl -fsSL "${games1}" | awk '/DOMAIN,/' | sed 's/DOMAIN,//' >> ./tmp/temp-games-unsort-domain.txt
-          curl -fsSL "${games2}" | awk '/DOMAIN,/' | sed 's/DOMAIN,//' >> ./tmp/temp-games-unsort-domain.txt
-          sort --ignore-case -u ./tmp/temp-games-unsort-domain.txt > ./tmp/temp-games-sort-domain.txt
-
-          # keyword for `games`
-          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' > ./tmp/temp-games-unsort-keyword.txt
-          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' >> ./tmp/temp-games-unsort-keyword.txt
-          cat ./publish/category-games-\!cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-unsort-keyword.txt
-          curl -fsSL "${games1}" | awk '/DOMAIN-KEYWORD,/' | sed 's/DOMAIN-KEYWORD,//' >> ./tmp/temp-games-unsort-keyword.txt
-          curl -fsSL "${games2}" | awk '/DOMAIN-KEYWORD,/' | sed 's/DOMAIN-KEYWORD,//' >> ./tmp/temp-games-unsort-keyword.txt
-          sort --ignore-case -u ./tmp/temp-games-unsort-keyword.txt > ./tmp/temp-games-sort-keyword.txt
-
-          # suffix for `media`
-          curl -fsSL "${media}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' | sort --ignore-case > ./tmp/temp-media-sort-suffix.txt
-
-          # domain for `media`
-          curl -fsSL "${media}" | awk '/DOMAIN,/' | sed 's/DOMAIN,//' | sort --ignore-case > ./tmp/temp-media-sort-domain.txt
-
-          # keyword for `media`
-          curl -fsSL "${media}" | awk '/DOMAIN-KEYWORD,/' | sed 's/DOMAIN-KEYWORD,//' | sort --ignore-case > ./tmp/temp-media-sort-keyword.txt
-
-          # suffix for `ai`
-          cat ./publish/category-ai-\!cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-ai-unsort-suffix.txt
-          curl -fsSL "${ai}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-ai-unsort-suffix.txt
-          sort --ignore-case -u ./tmp/temp-ai-unsort-suffix.txt > ./tmp/temp-ai-sort-suffix.txt
-
-          # domain for `ai`
-          cat ./publish/category-ai-\!cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-ai-unsort-domain.txt
-          curl -fsSL "${ai}" | awk '/DOMAIN,/' | sed 's/DOMAIN,//' >> ./tmp/temp-ai-unsort-domain.txt
-          sort --ignore-case -u ./tmp/temp-ai-unsort-domain.txt > ./tmp/temp-ai-sort-domain.txt
-
-          # keyword for `ai`
-          cat ./publish/category-ai-\!cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-ai-unsort-keyword.txt
-          curl -fsSL "${ai}" | awk '/DOMAIN-KEYWORD,/' | sed 's/DOMAIN-KEYWORD,//' >> ./tmp/temp-ai-unsort-keyword.txt
-          sort --ignore-case -u ./tmp/temp-ai-unsort-keyword.txt > ./tmp/temp-ai-sort-keyword.txt
 
           # suffix for `proxy`
           chmod +x ./gfwlist2dnsmasq/gfwlist2dnsmasq.sh
@@ -171,7 +82,7 @@ jobs:
           # suffix for `cn`
           cat ./publish/cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-cn-unsort-suffix.txt
           # Ignore bare TLDs from dnsmasq; intentional CN TLDs come from community.
-          curl -fsSL "${cn1}" | awk '!/# Disabled/' | perl -ne '/server=\/([^\/]+\.[^\/]+)\// && print "$1\n"' >> ./tmp/temp-cn-unsort-suffix.txt
+          curl -fsSL "${cn}" | awk '!/# Disabled/' | perl -ne '/server=\/([^\/]+\.[^\/]+)\// && print "$1\n"' >> ./tmp/temp-cn-unsort-suffix.txt
           sort --ignore-case -u ./tmp/temp-cn-unsort-suffix.txt > ./tmp/temp-cn-sort-suffix.txt
 
           # domain for `cn`
@@ -230,23 +141,17 @@ jobs:
 
       - name: Generate `private`
         run: |
-          cat ./publish/private.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-private-suffix.txt
-          curl -fsSL "${private}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-private-suffix.txt
-          sort --ignore-case -u ./tmp/temp-private-suffix.txt > ./tmp/private-suffix.txt
-
-          cat <<EOF > ./tmp/temp-private-other.txt
-          DOMAIN,board.zash.run.place
-          DOMAIN,zephyruso.github.io
+          cat ./publish/private.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-private.txt
+          cat <<EOF >> ./tmp/temp-private.txt
           DOMAIN,dash.sing-box.app
           DOMAIN,metacubex.github.io
           DOMAIN,metacubexd.pages.dev
           DOMAIN,sing-box-dashboard.sagernet.org
           DOMAIN,yacd.metacubex.one
           EOF
-          cat ./publish/private.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-private-other.txt
-          cat ./publish/private.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-private-other.txt
-          curl -fsSL "${private}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-private-other.txt
-          sort --ignore-case -u ./tmp/temp-private-other.txt > ./tmp/private-other.txt
+          cat ./publish/private.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-private.txt
+          cat ./publish/private.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-private.txt
+          sort --ignore-case ./tmp/temp-private.txt > ./domains/private.list
 
       - name: Generate `trackerslist`
         run: |
@@ -256,17 +161,14 @@ jobs:
 
       - name: Generate `applications`
         run: |
-          curl -fsSL "${applications1}" | awk '/(DOMAIN,|DOMAIN-SUFFIX,|DOMAIN-KEYWORD,|PROCESS-NAME,)/' > ./tmp/temp-applications.txt
-          curl -fsSL "${applications2}" | perl -ne '/^\s*-\s+(.*)/ && print "$1\n"' >> ./tmp/temp-applications.txt
-          sort --ignore-case -u ./tmp/temp-applications.txt > ./domains/applications.list
+          curl -fsSL "${applications}" | perl -ne '/^\s*-\s+(.*)/ && print "$1\n"' | sort --ignore-case > ./domains/applications.list
 
       - name: Generate `microsoft-cn`
         run: |
-          cat ./publish/microsoft.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' | sort --ignore-case > ./tmp/microsoft-cn-suffix.txt
-
-          cat ./publish/microsoft.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "DOMAIN,$2\n"' > ./tmp/temp-microsoft-cn-other.txt
-          cat ./publish/microsoft.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-microsoft-cn-other.txt
-          sort --ignore-case ./tmp/temp-microsoft-cn-other.txt > ./tmp/microsoft-cn-other.txt
+          cat ./publish/microsoft.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-microsoft-cn.txt
+          cat ./publish/microsoft.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "DOMAIN,$2\n"' >> ./tmp/temp-microsoft-cn.txt
+          cat ./publish/microsoft.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-microsoft-cn.txt
+          sort --ignore-case ./tmp/temp-microsoft-cn.txt > ./domains/microsoft-cn.list
 
       - name: Generate `apple-cn`
         run: |
@@ -281,182 +183,131 @@ jobs:
       - name: Generate `google-cn`
         run: |
           cat ./publish/google.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' > ./tmp/temp-google-cn-suffix.txt
-          curl -fsSL "${google_cn1}" | awk '!/# Disabled/' | perl -ne '/server=\/([^\/]+)/ && print "$1\n"' >> ./tmp/temp-google-cn-suffix.txt
-          curl -fsSL "${google_cn2}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-google-cn-suffix.txt
+          cat ./publish/googlefcm.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' >> ./tmp/temp-google-cn-suffix.txt
+          curl -fsSL "${google_cn}" | awk '!/# Disabled/' | perl -ne '/server=\/([^\/]+)/ && print "$1\n"' >> ./tmp/temp-google-cn-suffix.txt
           sort --ignore-case -u ./tmp/temp-google-cn-suffix.txt > ./tmp/google-cn-suffix.txt
 
           cat ./publish/google.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "DOMAIN,$2\n"' > ./tmp/temp-google-cn-other.txt
           cat ./publish/google.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-google-cn-other.txt
-          curl -fsSL "${google_cn2}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-google-cn-other.txt
+          cat ./publish/googlefcm.txt | perl -ne '/^(full):([^:]+)(\n$|:\@cn$)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-google-cn-other.txt
+          cat ./publish/googlefcm.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@cn$)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-google-cn-other.txt
           sort --ignore-case -u ./tmp/temp-google-cn-other.txt > ./tmp/google-cn-other.txt
 
       - name: Generate `games-cn`
         run: |
-          cp -f ./tmp/temp-games-cn-sort-suffix.txt ./tmp/games-cn-suffix.txt
+          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' > ./tmp/temp-games-cn-suffix.txt
+          cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-suffix.txt
+          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' >> ./tmp/temp-games-cn-suffix.txt
+          cat ./publish/category-games-cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-suffix.txt
+          sort --ignore-case -u ./tmp/temp-games-cn-suffix.txt > ./tmp/games-cn-suffix.txt
 
-          cat ./tmp/temp-games-cn-sort-domain.txt | sed 's/^/DOMAIN,/' > ./tmp/temp-games-cn-other.txt
-          cat ./tmp/temp-games-cn-sort-keyword.txt | sed 's/^/DOMAIN-KEYWORD,/' >> ./tmp/temp-games-cn-other.txt
-          cat ./tmp/temp-games-cn-other.txt | sort --ignore-case > ./tmp/games-cn-other.txt
+          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "DOMAIN,$2\n"' > ./tmp/temp-games-cn-other.txt
+          cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          cat ./publish/category-games-cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          cat ./publish/category-games-cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          sort --ignore-case -u ./tmp/temp-games-cn-other.txt > ./tmp/games-cn-other.txt
 
       - name: Generate `games`
         run: |
-          # Remove `games-cn` from `games` (suffix)
-          python ./tools/removeFrom.py -remove ./tmp/temp-games-cn-sort-suffix.txt -from ./tmp/temp-games-sort-suffix.txt -out ./tmp/temp-games-without-cn-suffix.txt
-          python ./tools/removeFrom.py -remove ./tmp/temp-games-cn-sort-domain.txt -from ./tmp/temp-games-without-cn-suffix.txt -out ./tmp/temp-games-without-cn-done-suffix.txt
-          cat ./tmp/temp-games-without-cn-done-suffix.txt | sort --ignore-case > ./tmp/games-suffix.txt
+          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' > ./tmp/temp-games-suffix.txt
+          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' >> ./tmp/temp-games-suffix.txt
+          cat ./publish/category-games-\!cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-suffix.txt
+          sort --ignore-case -u ./tmp/temp-games-suffix.txt > ./tmp/games-suffix.txt
 
-          # Remove `games-cn` from `games` (domain)
-          python ./tools/removeFrom.py -remove ./tmp/temp-games-cn-sort-suffix.txt -from ./tmp/temp-games-sort-domain.txt -out ./tmp/temp-games-without-cn-domain.txt
-          python ./tools/removeFrom.py -remove ./tmp/temp-games-cn-sort-domain.txt -from ./tmp/temp-games-without-cn-domain.txt -out ./tmp/temp-games-without-cn-done-domain.txt
-          cat ./tmp/temp-games-without-cn-done-domain.txt | sed 's/^/DOMAIN,/' | sort --ignore-case > ./tmp/temp-games-without-cn-filter-domain.txt
-          cat ./tmp/temp-games-cn-sort-suffix.txt | sed 's/^/DOMAIN-SUFFIX,/' | sort --ignore-case > ./tmp/temp-games-cn-filter-suffix.txt
-          cat ./tmp/temp-games-without-cn-filter-domain.txt ./tmp/temp-games-cn-filter-suffix.txt > ./tmp/temp-games-redundant.txt
-          ./tools/filter.sh ./tmp/temp-games-redundant.txt > ./tmp/temp-games-done.txt
-          cat ./tmp/temp-games-done.txt | awk '/DOMAIN,/' > ./tmp/temp-games-domain.txt
-
-          # Remove `games-cn` from `games` (keyword)
-          python ./tools/removeFrom.py -remove ./tmp/temp-games-cn-sort-keyword.txt -from ./tmp/temp-games-sort-keyword.txt -out ./tmp/temp-games-without-cn-done-keyword.txt
-          cat ./tmp/temp-games-without-cn-done-keyword.txt | sed 's/^/DOMAIN-KEYWORD,/' | sort --ignore-case > ./tmp/temp-games-keyword.txt
-
-          # Merge rules for `games`
-          cat ./tmp/temp-games-domain.txt ./tmp/temp-games-keyword.txt > ./tmp/games-other.txt
+          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(full):([^:]+)(\n$|:\@!cn$)/ && print "DOMAIN,$2\n"' > ./tmp/temp-games-other.txt
+          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(full):([^:]+)(\n$|:\@!cn$)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-other.txt
+          cat ./publish/category-games-\!cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-other.txt
+          cat ./publish/category-enhance-gaming.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@!cn$)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-other.txt
+          cat ./publish/category-game-platforms-download.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@!cn$)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-other.txt
+          cat ./publish/category-games-\!cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-other.txt
+          sort --ignore-case -u ./tmp/temp-games-other.txt > ./tmp/games-other.txt
 
       - name: Generate `netflix`
         run: |
-          cat ./publish/netflix.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-netflix-suffix.txt
-          curl -fsSL "${netflix}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-netflix-suffix.txt
-          sort --ignore-case -u ./tmp/temp-netflix-suffix.txt > ./tmp/netflix-suffix.txt
-
-          cat ./publish/netflix.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-netflix-other.txt
-          cat ./publish/netflix.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-netflix-other.txt
-          curl -fsSL "${netflix}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-netflix-other.txt
-          sort --ignore-case -u ./tmp/temp-netflix-other.txt > ./tmp/netflix-other.txt
+          cat ./publish/netflix.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-netflix.txt
+          cat ./publish/netflix.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-netflix.txt
+          cat ./publish/netflix.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-netflix.txt
+          sort --ignore-case ./tmp/temp-netflix.txt > ./domains/netflix.list
 
       - name: Generate `disney`
         run: |
-          cat ./publish/disney.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-disney-suffix.txt
-          curl -fsSL "${disney}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-disney-suffix.txt
-          sort --ignore-case -u ./tmp/temp-disney-suffix.txt > ./tmp/disney-suffix.txt
-
-          cat ./publish/disney.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-disney-other.txt
-          cat ./publish/disney.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-disney-other.txt
-          curl -fsSL "${disney}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-disney-other.txt
-          sort --ignore-case -u ./tmp/temp-disney-other.txt > ./tmp/disney-other.txt
+          cat ./publish/disney.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-disney.txt
+          cat ./publish/disney.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-disney.txt
+          cat ./publish/disney.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-disney.txt
+          sort --ignore-case ./tmp/temp-disney.txt > ./domains/disney.list
 
       - name: Generate `max`
         run: |
-          cat ./publish/hbo.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-max-suffix.txt
-          curl -fsSL "${max}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-max-suffix.txt
-          sort --ignore-case -u ./tmp/temp-max-suffix.txt > ./tmp/max-suffix.txt
-
-          cat ./publish/hbo.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-max-other.txt
-          cat ./publish/hbo.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-max-other.txt
-          curl -fsSL "${max}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-max-other.txt
-          sort --ignore-case -u ./tmp/temp-max-other.txt > ./tmp/max-other.txt
+          cat ./publish/hbo.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-max.txt
+          cat ./publish/hbo.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-max.txt
+          cat ./publish/hbo.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-max.txt
+          sort --ignore-case ./tmp/temp-max.txt > ./domains/max.list
 
       - name: Generate `primevideo`
         run: |
-          cat ./publish/primevideo.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-primevideo-suffix.txt
-          curl -fsSL "${primevideo}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-primevideo-suffix.txt
-          sort --ignore-case -u ./tmp/temp-primevideo-suffix.txt > ./tmp/primevideo-suffix.txt
-
-          cat ./publish/primevideo.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-primevideo-other.txt
-          cat ./publish/primevideo.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-primevideo-other.txt
-          curl -fsSL "${primevideo}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-primevideo-other.txt
-          sort --ignore-case -u ./tmp/temp-primevideo-other.txt > ./tmp/primevideo-other.txt
+          cat ./publish/primevideo.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-primevideo.txt
+          cat ./publish/primevideo.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-primevideo.txt
+          cat ./publish/primevideo.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-primevideo.txt
+          sort --ignore-case ./tmp/temp-primevideo.txt > ./domains/primevideo.list
 
       - name: Generate `appletv`
         run: |
-          cat ./publish/apple-tvplus.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-appletv-suffix.txt
-          curl -fsSL "${appletv}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-appletv-suffix.txt
-          sort --ignore-case -u ./tmp/temp-appletv-suffix.txt > ./tmp/appletv-suffix.txt
-
-          cat ./publish/apple-tvplus.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-appletv-other.txt
-          cat ./publish/apple-tvplus.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-appletv-other.txt
-          curl -fsSL "${appletv}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-appletv-other.txt
-          sort --ignore-case -u ./tmp/temp-appletv-other.txt > ./tmp/appletv-other.txt
+          cat ./publish/apple-tvplus.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-appletv.txt
+          cat ./publish/apple-tvplus.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-appletv.txt
+          cat ./publish/apple-tvplus.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-appletv.txt
+          sort --ignore-case ./tmp/temp-appletv.txt > ./domains/appletv.list
 
       - name: Generate `youtube`
         run: |
-          cat ./publish/youtube.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-youtube-suffix.txt
-          curl -fsSL "${youtube}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-youtube-suffix.txt
-          sort --ignore-case -u ./tmp/temp-youtube-suffix.txt > ./tmp/youtube-suffix.txt
-
-          cat ./publish/youtube.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-youtube-other.txt
-          cat ./publish/youtube.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-youtube-other.txt
-          curl -fsSL "${youtube}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-youtube-other.txt
-          sort --ignore-case -u ./tmp/temp-youtube-other.txt > ./tmp/youtube-other.txt
+          cat ./publish/youtube.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-youtube.txt
+          cat ./publish/youtube.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-youtube.txt
+          cat ./publish/youtube.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-youtube.txt
+          sort --ignore-case ./tmp/temp-youtube.txt > ./domains/youtube.list
 
       - name: Generate `tiktok`
         run: |
-          cat ./publish/tiktok.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-tiktok-suffix.txt
-          curl -fsSL "${tiktok}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-tiktok-suffix.txt
-          sort --ignore-case -u ./tmp/temp-tiktok-suffix.txt > ./tmp/tiktok-suffix.txt
-
-          cat ./publish/tiktok.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-tiktok-other.txt
-          cat ./publish/tiktok.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-tiktok-other.txt
-          curl -fsSL "${tiktok}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-tiktok-other.txt
-          sort --ignore-case -u ./tmp/temp-tiktok-other.txt > ./tmp/tiktok-other.txt
+          cat ./publish/tiktok.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-tiktok.txt
+          cat ./publish/tiktok.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-tiktok.txt
+          cat ./publish/tiktok.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-tiktok.txt
+          sort --ignore-case ./tmp/temp-tiktok.txt > ./domains/tiktok.list
 
       - name: Generate `bilibili`
         run: |
-          cat ./publish/bilibili.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-bilibili-suffix.txt
-          curl -fsSL "${bilibili}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-bilibili-suffix.txt
-          sort --ignore-case -u ./tmp/temp-bilibili-suffix.txt > ./tmp/bilibili-suffix.txt
-
-          cat ./publish/bilibili.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-bilibili-other.txt
-          cat ./publish/bilibili.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-bilibili-other.txt
-          curl -fsSL "${bilibili}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-bilibili-other.txt
-          sort --ignore-case -u ./tmp/temp-bilibili-other.txt > ./tmp/bilibili-other.txt
+          cat ./publish/bilibili.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-bilibili.txt
+          cat ./publish/bilibili.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-bilibili.txt
+          cat ./publish/bilibili.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-bilibili.txt
+          sort --ignore-case ./tmp/temp-bilibili.txt > ./domains/bilibili.list
 
       - name: Generate `spotify`
         run: |
-          cat ./publish/spotify.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-spotify-suffix.txt
-          curl -fsSL "${spotify}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-spotify-suffix.txt
-          sort --ignore-case -u ./tmp/temp-spotify-suffix.txt > ./tmp/spotify-suffix.txt
-
-          cat ./publish/spotify.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-spotify-other.txt
-          cat ./publish/spotify.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-spotify-other.txt
-          curl -fsSL "${spotify}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-spotify-other.txt
-          sort --ignore-case -u ./tmp/temp-spotify-other.txt > ./tmp/spotify-other.txt
-
-      - name: Generate `ai`
-        run: |
-          cp -f ./tmp/temp-ai-sort-suffix.txt ./tmp/ai-suffix.txt
-
-          cat ./tmp/temp-ai-sort-domain.txt | sed 's/^/DOMAIN,/' > ./tmp/temp-ai-other.txt
-          cat ./tmp/temp-ai-sort-keyword.txt | sed 's/^/DOMAIN-KEYWORD,/' >> ./tmp/temp-ai-other.txt
-          cat ./tmp/temp-ai-other.txt | sort --ignore-case > ./tmp/ai-other.txt
+          cat ./publish/spotify.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-spotify.txt
+          cat ./publish/spotify.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-spotify.txt
+          cat ./publish/spotify.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-spotify.txt
+          sort --ignore-case ./tmp/temp-spotify.txt > ./domains/spotify.list
 
       - name: Generate `media`
         run: |
-          # Remove `ai` from `media` (suffix)
-          python ./tools/removeFrom.py -remove ./tmp/temp-ai-sort-suffix.txt -from ./tmp/temp-media-sort-suffix.txt -out ./tmp/temp-media-without-ai-suffix.txt
-          python ./tools/removeFrom.py -remove ./tmp/temp-ai-sort-domain.txt -from ./tmp/temp-media-without-ai-suffix.txt -out ./tmp/temp-media-without-ai-done-suffix.txt
-          cat ./tmp/temp-media-without-ai-done-suffix.txt | sort --ignore-case > ./tmp/media-suffix.txt
+          cat ./publish/category-entertainment.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-media.txt
+          cat ./publish/category-entertainment.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-media.txt
+          cat ./publish/category-entertainment.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-media.txt
+          sort --ignore-case ./tmp/temp-media.txt > ./domains/media.list
 
-          # Remove `ai` from `media` (domain)
-          python ./tools/removeFrom.py -remove ./tmp/temp-ai-sort-suffix.txt -from ./tmp/temp-media-sort-domain.txt -out ./tmp/temp-media-without-ai-domain.txt
-          python ./tools/removeFrom.py -remove ./tmp/temp-ai-sort-domain.txt -from ./tmp/temp-media-without-ai-domain.txt -out ./tmp/temp-media-without-ai-done-domain.txt
-          cat ./tmp/temp-media-without-ai-done-domain.txt | sed 's/^/DOMAIN,/' | sort --ignore-case > ./tmp/temp-media-without-ai-filter-domain.txt
-          cat ./tmp/temp-ai-sort-suffix.txt | sed 's/^/DOMAIN-SUFFIX,/' | sort --ignore-case > ./tmp/temp-ai-filter-suffix.txt
-          cat ./tmp/temp-media-without-ai-filter-domain.txt ./tmp/temp-ai-filter-suffix.txt > ./tmp/temp-media-redundant.txt
-          ./tools/filter.sh ./tmp/temp-media-redundant.txt > ./tmp/temp-media-done.txt
-          cat ./tmp/temp-media-done.txt | awk '/DOMAIN,/' > ./tmp/temp-media-domain.txt
-
-          # Remove `ai` from `media` (keyword)
-          python ./tools/removeFrom.py -remove ./tmp/temp-ai-sort-keyword.txt -from ./tmp/temp-media-sort-keyword.txt -out ./tmp/temp-media-without-ai-done-keyword.txt
-          cat ./tmp/temp-media-without-ai-done-keyword.txt | sed 's/^/DOMAIN-KEYWORD,/' | sort --ignore-case > ./tmp/temp-media-keyword.txt
-
-          # Merge rules for `media`
-          cat ./tmp/temp-media-domain.txt ./tmp/temp-media-keyword.txt > ./tmp/media-other.txt
+      - name: Generate `ai`
+        run: |
+          cat ./publish/category-ai-\!cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-ai.txt
+          cat ./publish/category-ai-\!cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-ai.txt
+          cat ./publish/category-ai-\!cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-ai.txt
+          sort --ignore-case ./tmp/temp-ai.txt > ./domains/ai.list
 
       - name: Generate `networktest`
         run: |
           cat ./publish/test-ipv6.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' > ./tmp/temp-networktest-suffix.txt
           cat ./publish/category-speedtest.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' >> ./tmp/temp-networktest-suffix.txt
           cat ./publish/category-ip-geo-detect.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@!cn$)/ && print "$2\n"' >> ./tmp/temp-networktest-suffix.txt
-          curl -fsSL "${networktest}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-networktest-suffix.txt
           sort --ignore-case -u ./tmp/temp-networktest-suffix.txt > ./tmp/networktest-suffix.txt
 
           cat ./publish/test-ipv6.txt | perl -ne '/^(full):([^:]+)(\n$|:\@!cn$)/ && print "DOMAIN,$2\n"' > ./tmp/temp-networktest-other.txt
@@ -465,16 +316,14 @@ jobs:
           cat ./publish/category-speedtest.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@!cn$)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-networktest-other.txt
           cat ./publish/category-ip-geo-detect.txt | perl -ne '/^(full):([^:]+)(\n$|:\@!cn$)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-networktest-other.txt
           cat ./publish/category-ip-geo-detect.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@!cn$)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-networktest-other.txt
-          curl -fsSL "${networktest}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-networktest-other.txt
           sort --ignore-case -u ./tmp/temp-networktest-other.txt > ./tmp/networktest-other.txt
 
       - name: Generate `tld-proxy`
         run: |
-          cat ./publish/tld-\!cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' | sort --ignore-case > ./tmp/tld-proxy-suffix.txt
-
-          cat ./publish/tld-\!cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' > ./tmp/temp-tld-proxy-other.txt
-          cat ./publish/tld-\!cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-tld-proxy-other.txt
-          sort --ignore-case ./tmp/temp-tld-proxy-other.txt > ./tmp/tld-proxy-other.txt
+          cat ./publish/tld-\!cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-tld-proxy.txt
+          cat ./publish/tld-\!cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-tld-proxy.txt
+          cat ./publish/tld-\!cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-tld-proxy.txt
+          sort --ignore-case ./tmp/temp-tld-proxy.txt > ./domains/tld-proxy.list
 
       - name: Generate `gfw`
         run: |
@@ -508,7 +357,7 @@ jobs:
           python ./tools/removeFrom.py -remove ./tmp/temp-proxy-sort-keyword.txt -from ./tmp/temp-cn-sort-keyword.txt -out ./tmp/temp-cn-without-proxy-done-keyword.txt
           cat ./tmp/temp-cn-without-proxy-done-keyword.txt | sed 's/^/DOMAIN-KEYWORD,/' | sort --ignore-case > ./tmp/temp-cn-keyword.txt
 
-          # Merge rules for `cn`
+          # Merge rules for `cn` (other)
           cat ./tmp/temp-cn-domain.txt ./tmp/temp-cn-keyword.txt > ./tmp/cn-other.txt
 
       - name: Generate `cn-lite`
@@ -531,12 +380,12 @@ jobs:
           python ./tools/removeFrom.py -remove ./tmp/temp-proxy-sort-keyword.txt -from ./tmp/temp-cn-lite-sort-keyword.txt -out ./tmp/temp-cn-lite-without-proxy-done-keyword.txt
           cat ./tmp/temp-cn-lite-without-proxy-done-keyword.txt | sed 's/^/DOMAIN-KEYWORD,/' | sort --ignore-case > ./tmp/temp-cn-lite-keyword.txt
 
-          # Merge rules for `cn-lite`
+          # Merge rules for `cn-lite` (other)
           cat ./tmp/temp-cn-lite-domain.txt ./tmp/temp-cn-lite-keyword.txt > ./tmp/cn-lite-other.txt
 
       - name: Remove redundant domains
         run: |
-          archs=(fakeip-filter fakeip-filter-lite private microsoft-cn apple-cn google-cn games-cn games netflix disney max primevideo appletv youtube tiktok bilibili spotify media ai networktest tld-proxy proxy cn cn-lite)
+          archs=(fakeip-filter fakeip-filter-lite apple-cn google-cn games-cn games networktest proxy cn cn-lite)
           for arch in "${archs[@]}"; do
             python ./tools/findRedundantDomain.py "./tmp/${arch}-suffix.txt" "./tmp/${arch}-deleted-unsort-suffix.txt"
             [ ! -f "./tmp/${arch}-deleted-unsort-suffix.txt" ] && touch "./tmp/${arch}-deleted-unsort-suffix.txt"
