@@ -214,6 +214,21 @@ func (l *ListInfo) Flatten(lm *ListInfoMap) error {
 					}
 
 				default:
+					if strings.HasPrefix(string(attrWanted), "@-") {
+						// Exclusion syntax, eg: `include:tencent @-!cn`
+						neg := "@" + strings.TrimPrefix(string(attrWanted), "@-") + "@"
+						l.FullTypeList = append(l.FullTypeList, includedList.FullTypeList...)
+						l.DomainTypeList = append(l.DomainTypeList, includedList.DomainTypeList...)
+						l.KeywordTypeList = append(l.KeywordTypeList, includedList.KeywordTypeList...)
+						l.RegexpTypeList = append(l.RegexpTypeList, includedList.RegexpTypeList...)
+						for attr, domainList := range includedList.AttributeRuleListMap {
+							if !strings.Contains(string(attr)+"@", neg) {
+								l.AttributeRuleListMap[attr] = append(l.AttributeRuleListMap[attr], domainList...)
+								l.AttributeRuleUniqueList = append(l.AttributeRuleUniqueList, domainList...)
+							}
+						}
+						continue
+					}
 					for attr, domainList := range includedList.AttributeRuleListMap {
 						// If there are more than one attribute attached to the rule,
 						// the attribute key of AttributeRuleListMap in ListInfo
