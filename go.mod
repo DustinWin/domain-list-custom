@@ -1,6 +1,6 @@
 module domain-list-custom
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/v2fly/v2ray-core/v5 v5.57.2
@@ -10,5 +10,5 @@ require (
 require (
 	github.com/adrg/xdg v0.5.3 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )

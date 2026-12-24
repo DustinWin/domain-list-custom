@@ -23,11 +23,14 @@ jobs:
           echo "update_version=$(date -d '+8 hours' +%Y-%m-%d)" >> "${GITHUB_ENV}"
           echo "fakeip_filter=https://raw.githubusercontent.com/juewuy/ShellCrash/dev/public/fake_ip_filter.list" >> "${GITHUB_ENV}"
           echo "ads=https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/master/anti-ad-clash.yaml" >> "${GITHUB_ENV}"
+          echo "private=https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/LocalAreaNetwork.list" >> "${GITHUB_ENV}"
           echo "trackerslist1=https://raw.githubusercontent.com/XIU2/TrackersListCollection/master/all.txt" >> "${GITHUB_ENV}"
           echo "trackerslist2=https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_all.txt" >> "${GITHUB_ENV}"
-          echo "applications=https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release/applications.txt" >> "${GITHUB_ENV}"
+          echo "applications1=https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release/applications.txt" >> "${GITHUB_ENV}"
+          echo "applications2=https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Download.list" >> "${GITHUB_ENV}"
           echo "apple_cn=https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/apple.china.conf" >> "${GITHUB_ENV}"
           echo "google_cn=https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/google.china.conf" >> "${GITHUB_ENV}"
+          echo "game_cn=https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list" >> "${GITHUB_ENV}"
           echo "cn=https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/accelerated-domains.china.conf" >> "${GITHUB_ENV}"
         shell: bash
 
@@ -93,17 +96,17 @@ jobs:
 
           # suffix for `cn-lite`
           cat ./publish/cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-cn-lite-unsort-suffix.txt
-          curl -fsSL "${cn2}" | awk '/DOMAIN-SUFFIX,/' | sed 's/DOMAIN-SUFFIX,//' >> ./tmp/temp-cn-lite-unsort-suffix.txt
+          curl -fsSL "${cn2}" | sed -n 's/DOMAIN-SUFFIX,//p' >> ./tmp/temp-cn-lite-unsort-suffix.txt
           sort --ignore-case -u ./tmp/temp-cn-lite-unsort-suffix.txt > ./tmp/temp-cn-lite-sort-suffix.txt
 
           # domain for `cn-lite`
           cat ./publish/cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-cn-lite-unsort-domain.txt
-          curl -fsSL "${cn2}" | awk '/DOMAIN,/' | sed 's/DOMAIN,//' >> ./tmp/temp-cn-lite-unsort-domain.txt
+          curl -fsSL "${cn2}" | sed -n 's/DOMAIN,//p' >> ./tmp/temp-cn-lite-unsort-domain.txt
           sort --ignore-case -u ./tmp/temp-cn-lite-unsort-domain.txt > ./tmp/temp-cn-lite-sort-domain.txt
 
           # keyword for `cn-lite`
           cat ./publish/cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-cn-lite-unsort-keyword.txt
-          curl -fsSL "${cn2}" | awk '/DOMAIN-KEYWORD,/' | sed 's/DOMAIN-KEYWORD,//' >> ./tmp/temp-cn-lite-unsort-keyword.txt
+          curl -fsSL "${cn2}" | sed -n 's/DOMAIN-KEYWORD,//p' >> ./tmp/temp-cn-lite-unsort-keyword.txt
           sort --ignore-case -u ./tmp/temp-cn-lite-unsort-keyword.txt > ./tmp/temp-cn-lite-sort-keyword.txt
 
       - name: Generate `fakeip-filter`
@@ -141,17 +144,21 @@ jobs:
 
       - name: Generate `private`
         run: |
-          cat ./publish/private.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-SUFFIX,$2\n"' > ./tmp/temp-private.txt
-          cat <<EOF >> ./tmp/temp-private.txt
+          cat ./publish/private.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' > ./tmp/temp-private-suffix.txt
+          curl -fsSL "${private}" | sed -n 's/DOMAIN-SUFFIX,//p' >> ./tmp/temp-private-suffix.txt
+          sort --ignore-case -u ./tmp/temp-private-suffix.txt > ./tmp/private-suffix.txt
+
+          cat <<EOF >> ./tmp/temp-private-other.txt
           DOMAIN,dash.sing-box.app
           DOMAIN,metacubex.github.io
           DOMAIN,metacubexd.pages.dev
           DOMAIN,sing-box-dashboard.sagernet.org
           DOMAIN,yacd.metacubex.one
           EOF
-          cat ./publish/private.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-private.txt
-          cat ./publish/private.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-private.txt
-          sort --ignore-case ./tmp/temp-private.txt > ./domains/private.list
+          cat ./publish/private.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-private-other.txt
+          cat ./publish/private.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-private-other.txt
+          curl -fsSL "${private}" | awk '/(DOMAIN,|DOMAIN-KEYWORD,)/' >> ./tmp/temp-private-other.txt
+          sort --ignore-case -u ./tmp/temp-private-other.txt > ./tmp/private-other.txt
 
       - name: Generate `trackerslist`
         run: |
@@ -161,7 +168,9 @@ jobs:
 
       - name: Generate `applications`
         run: |
-          curl -fsSL "${applications}" | perl -ne '/^\s*-\s+(.*)/ && print "$1\n"' | sort --ignore-case > ./domains/applications.list
+          curl -fsSL "${applications1}" | perl -ne '/^\s*-\s+(.*)/ && print "$1\n"' | sort --ignore-case > ./tmp/temp-applications.txt
+          curl -fsSL "${applications2}" | awk '/PROCESS-NAME,/' >> ./tmp/temp-applications.txt
+          sort --ignore-case -u ./tmp/temp-applications.txt > ./domains/applications.list
 
       - name: Generate `microsoft-cn`
         run: |
@@ -199,16 +208,22 @@ jobs:
           cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-suffix.txt
           cat ./publish/category-game-platforms-download.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' >> ./tmp/temp-games-cn-suffix.txt
           cat ./publish/category-games-cn.txt | perl -ne '/^(domain):([^:]+)(\n$|:\@.+)/ && print "$2\n"' >> ./tmp/temp-games-cn-suffix.txt
+          cat ./publish/steam.txt | perl -ne '/^(domain):([^:]+):\@cn$/ && print "$2\n"' >> ./tmp/temp-games-cn-suffix.txt
+          curl -fsSL "${game_cn}" | sed -n 's/DOMAIN-SUFFIX,//p' >> ./tmp/temp-games-cn-suffix.txt
           sort --ignore-case -u ./tmp/temp-games-cn-suffix.txt > ./tmp/games-cn-suffix.txt
 
           cat ./publish/category-enhance-gaming.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "DOMAIN,$2\n"' > ./tmp/temp-games-cn-other.txt
           cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-cn-other.txt
           cat ./publish/category-game-platforms-download.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-cn-other.txt
           cat ./publish/category-games-cn.txt | perl -ne '/^(full):([^:]+)(\n$|:\@.+)/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          cat ./publish/steam.txt | perl -ne '/^(full):([^:]+):\@cn$/ && print "DOMAIN,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          curl -fsSL "${game_cn}" | awk '/DOMAIN,/' >> ./tmp/temp-games-cn-other.txt
           cat ./publish/category-enhance-gaming.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
           cat ./publish/category-game-accelerator-cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
           cat ./publish/category-game-platforms-download.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
           cat ./publish/category-games-cn.txt | perl -ne '/^(keyword):([^:]+)(\n$|:\@.+)/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          cat ./publish/steam.txt | perl -ne '/^(keyword):([^:]+):\@cn$/ && print "DOMAIN-KEYWORD,$2\n"' >> ./tmp/temp-games-cn-other.txt
+          curl -fsSL "${game_cn}" | awk '/DOMAIN-KEYWORD,/' >> ./tmp/temp-games-cn-other.txt
           sort --ignore-case -u ./tmp/temp-games-cn-other.txt > ./tmp/games-cn-other.txt
 
       - name: Generate `games`
@@ -385,7 +400,7 @@ jobs:
 
       - name: Remove redundant domains
         run: |
-          archs=(fakeip-filter fakeip-filter-lite apple-cn google-cn games-cn games networktest proxy cn cn-lite)
+          archs=(fakeip-filter fakeip-filter-lite private apple-cn google-cn games-cn games networktest proxy cn cn-lite)
           for arch in "${archs[@]}"; do
             python ./tools/findRedundantDomain.py "./tmp/${arch}-suffix.txt" "./tmp/${arch}-deleted-unsort-suffix.txt"
             [ ! -f "./tmp/${arch}-deleted-unsort-suffix.txt" ] && touch "./tmp/${arch}-deleted-unsort-suffix.txt"
